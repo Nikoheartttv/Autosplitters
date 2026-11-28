@@ -189,6 +189,16 @@ init
 	vars.Events = vars.Uhara.CreateTool("UnrealEngine", "Events");
 	vars.Utils.ExpandScanUtilitySignatures("UObject_BeginDestroy", "40 53 48 83 EC 40 8B 41 08 48 8B D9 0F BA E0 0F 72");
 
+	switch (version)
+	{
+		case "Full Game v1.0.9.2":
+		case "Demo v1.5.9.2 (20.11.26)":
+			vars.Utils.ExpandScanUtilitySignatures("UObjectProcessEvent", "40 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? 00 00 48 8D 6C 24 ?? 48 89 9D ?? ?? 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C5 48 89 85 ?? 00 00 00 8B 41 0C 33 F6 3B 05");
+			break;
+		default:
+			break;
+	}
+
 	vars.Utils.GEngine = vars.Uhara.ScanRel(3, "48 89 05 ?? ?? ?? ?? E8 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? ?? 72 ?? 48");
 	if (vars.Utils.GEngine != IntPtr.Zero) vars.Uhara.Log("GEngine found at " + vars.Utils.GEngine.ToString("X"));
 	if (vars.Utils.GWorld != IntPtr.Zero) vars.Uhara.Log("GWorld found at " + vars.Utils.GWorld.ToString("X")); 
