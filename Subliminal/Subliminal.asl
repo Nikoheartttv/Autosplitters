@@ -133,7 +133,7 @@ init
 			version = "Demo v1.5.3.5 (18.06.26)";
 			break;
 		case "EFA8AC2F404F1EC2D376B85E2EC800FA":
-			version = "Demo v1.5.9.2 (20.11.26)"
+			version = "Demo v1.5.9.2 (20.11.26)";
 			break;
 		// Full Game
 		case "2D6CD096F55F8236D567DCD3BB125F90":
@@ -178,7 +178,7 @@ init
 			version = "Full Game (Preview 2) v1.0.9.2";
 			break;
 		case "6B9062B5D579E37CFD6A0ADBFA6A982A":
-			version= "Full Game v1.0.9.2"
+			version= "Full Game v1.0.9.2";
 			break;
 		default:
 			version = "Full Game v1.0";
