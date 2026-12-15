@@ -10,11 +10,13 @@ startup
     vars.ItemNames = new List<string>();
     vars.ItemCounts = new List<int>();
     vars.PrevStashEntries = new List<IntPtr>();
-    vars.SheriffSeen = false;
+    vars.SeenPrev = new HashSet<IntPtr>();
+    vars.SeenNow = new HashSet<IntPtr>();
+    vars.EddieSceneSeen = false;
+    vars.BossSeen = new HashSet<string>();
     vars.TotalTime = 0.0f;
     vars.LastPlaytime = 0.0f;
 
-    // Used for boss-scene detection and deriving the current boss split key.
     vars.BossScenes = new Dictionary<string, string>
     {
         { "Sheriff_Lobby", "Boss_Sheriff" },
@@ -23,80 +25,146 @@ startup
         { "Park_Townhall_Assembly_Hall", "Boss_Pursuer" },
         { "Downtown_Market_St_Alley_Sewer", "Boss_Fogshambler" },
         { "Studio_Stage", "Boss_Pursuer2" },
-        { "Nightmare_Studio_Logic", "Boss_Madam" }
+        { "Nightmare_Studio_Logic", "Boss_Madam" },
+        { "Downtown_Nightmare_Boss_Meatball", "Boss_Server" }
     };
 
     dynamic[,] _settings =
     {
         { "AutoReset", false, "Auto Reset when entering Main Menu", null },
         { "Splits", true, "Splits", null },
-            { "Key_Outskirts_Checkin", true, "Crimson Bear Motel Check-in Key", "Splits" },
-            { "Misc_Fuses_40A_1", true, "Electrical Fuse (40A) 1", "Splits" },
-            { "Key_Motel_Alley", false, "Poolside Key", "Splits" },
-            { "Key_Card_Grizzly_Suite", true, "Grizzly Suite Keycard", "Splits" },
-            { "Misc_Motel_Door_Knob_Grime", true, "Grime Covered Object (Doorknob)", "Splits" },
-            { "RabbitHoleCutscene", true, "Rabbit Hole Cutscene", "Splits" },
-            { "Boss_Mantis", true, "Defeat Tunnel Boss", "Splits" },
-            { "Key_Downtown_Alley", true, "Riverside Bridge Key", "Splits" },
-            { "Key_Riverside_Path", false, "Riverside Junkyard Gate Key", "Splits" },
-            { "Tool_Flashlight", true, "Flashlight", "Splits" },
-            { "Melee_Crowbar", true, "Crowbar", "Splits" },
-            { "Boss_Sheriff", true, "Defeat Deputy Roberts", "Splits" },
-            { "Misc_Station_Bell_A", true, "Cable Station Bell (A)", "Splits" },
-            { "Misc_Apartment_Stairwell_Key", false, "Union Level 3 Key", "Splits" },
-            { "misc_terpentine", false, "Paint Solvent", "Splits" },
-            { "Misc_Elevator_Button", true, "Elevator 4A Button", "Splits" },
-            { "Key_Apartment_4B", true, "Apartment 4B Key", "Splits" },
-            { "Boss_Apartment", true, "Defeat the Union Apartment Boss", "Splits" },
-            { "Misc_Station_Bell_D", true, "Cable Station Bell (D)", "Splits" },
-            { "Artifact_FasterSprint_Compass", true, "Damaged Compass Memento", "Splits" },
-            { "Key_Church_Flower", true, "Flower Shop Key", "Splits" },
-            { "Key_Church_Hill_Crematorium", true, "Funeral Home Key", "Splits" },
-            { "Key_Church_Cemetary", false, "Cemetery Key", "Splits" },
-            { "Misc_Parish_Cube_1", true, "Metal Cube 1", "Splits" },
-            { "Melee_Sledgehammer", true, "Sledgehammer", "Splits" },
-            { "Misc_Church_Lever", true, "Crank Handle", "Splits" },
-            { "Misc_Parish_Cube_2", true, "Metal Cube 2", "Splits" },
-            { "Misc_Parish_Cube_3", true, "Metal Cube 3", "Splits" },
-            { "Boss_Church", true, "Defeat the Church Boss", "Splits" },
-            { "Misc_Station_Bell_B", true, "Cable Station Bell (B)", "Splits" },
-            { "Misc_Park_Tong", true, "Fireplace Tongs", "Splits" },
-            { "Key_Park_Townhall_Office", false, "Townhall Office Key", "Splits" },
-            { "Misc_Park_Mold", true, "Mask Mold", "Splits" },
-            { "Misc_Park_Mask2", true, "Blissful Mask", "Splits" },
-            { "Misc_Plaster", false, "Unmixed Clay", "Splits" },
-            { "Misc_Manhole_Cover_Key", true, "Manhole Cover Key", "Splits" },
-            { "Misc_Park_Mask1", true, "Weeping Mask", "Splits" },
-            { "Misc_Park_Mask4", true, "Malformed Mask", "Splits" },
-            { "Boss_Pursuer", true, "Defeat the Town Hall Boss", "Splits" },
-            { "Misc_Station_Bell_F", true, "Cable Station Bell (F)", "Splits" },
-            { "Misc_Cog_Medium", true, "Heavy Mechanical Cog", "Splits" },
-            { "Sewer_Flow_A", true, "Sluice Gate Flow A", "Splits" },
-            { "Sewer_Flow_B", true, "Sluice Gate Flow B", "Splits" },
-            { "Sewer_Flow_C", true, "Sluice Gate Flow C", "Splits" },
-            { "Boss_Fogshambler", true, "Defeat the Sewers Boss", "Splits" },
-            { "Misc_Station_Bell_E", true, "Cable Station Bell (E)", "Splits" },
-            { "CableCar_Mountain", true, "Cable Car Arrived On Mountain", "Splits" },
-            { "Misc_Fuses_40A_2", true, "Electrical Fuse (40A) 2", "Splits" },
-            { "Misc_Fuses_40A_3", true, "Electrical Fuse (40A) 3", "Splits" },
-            { "Key_Studio_Backdoor", true, "Backdoor Key", "Splits" },
-            { "Misc_Studio_Lens_Cyan", true, "Cyan Lens", "Splits" },
-            { "Key_Studio_Staff", false, "Stage 1 Key", "Splits" },
-            { "Misc_Studio_Lens_Magenta", true, "Magenta Lens", "Splits" },
-            { "Key_Studio_Tower", true, "Tower Key", "Splits" },
-            { "Misc_Studio_Lens_Yellow", true, "Yellow Lens", "Splits" },
-            { "Misc_Studio_Red_Tape", true, "Cassette Tape", "Splits" },
-            { "Misc_Nightmare_Studio_Spike_1", true, "Spike 1", "Splits" },
-            { "Misc_Wire_Cutter", true, "Wire Cutter", "Splits" },
-            { "Misc_Nightmare_Studio_Spike_2", true, "Spike 2", "Splits" },
-            { "Misc_Studio_Dial", true, "Rotary Dial", "Splits" },
-            { "Misc_Nightmare_Studio_Spike_3", true, "Spike 3", "Splits" },
-            { "Boss_Pursuer2", true, "Defeat the Thelend Broadcasting Boss", "Splits" },
-            { "Boss_Madam", true, "Defeat Strange Tree Boss", "Splits" },
+            { "Area_Outskirts", true, "Silver Pines Outskirts", "Splits" },
+                { "Key_Outskirts_Checkin", true, "Crimson Bear Motel Check-in Key", "Area_Outskirts" },
+                { "Misc_Fuses_40A_1", true, "Electrical Fuse (40A) 1", "Area_Outskirts" },
+                { "Key_Motel_Alley", false, "Poolside Key", "Area_Outskirts" },
+                { "Key_Card_Grizzly_Suite", true, "Grizzly Suite Keycard", "Area_Outskirts" },
+                { "Misc_Motel_Door_Knob_Grime", true, "Grime Covered Object (Doorknob)", "Area_Outskirts" },
+                { "RabbitHoleCutscene", true, "Rabbit Hole Cutscene", "Area_Outskirts" },
+                { "Boss_Mantis", true, "Defeat Tunnel Boss", "Area_Outskirts" },
+                { "Key_Motel_Card_Red_Lady", true, "Motel Room 3 Keycard", "Area_Outskirts" },
+                { "Grp_Outskirts_Memento", true, "Mementos", "Area_Outskirts" },
+                    { "Artifact_DamageReduction_Iron_Ball", true, "Corroded Iron Ball", "Grp_Outskirts_Memento" },
+                    { "Artifact_FasterMelee_Switchblade_Cufflink", true, "Switchblade Cufflink", "Grp_Outskirts_Memento" },
+                    { "Artifact_FasterStaminaRecovery_Bear", true, "Chipped Ceramic Bear", "Grp_Outskirts_Memento" },
+                    { "Artifact_FasterReloads_Matchstick_Box", true, "Empty Matchstick Box", "Grp_Outskirts_Memento" },
+                { "Grp_Outskirts_Star", true, "Stars", "Area_Outskirts" },
+                    { "Star_MotelRoom3", true, "Star - Crimson Bear Motel Room 3", "Grp_Outskirts_Star" },
+            { "Area_Downtown", true, "Downtown", "Splits" },
+                { "Key_Downtown_Alley", true, "Riverside Bridge Key", "Area_Downtown" },
+                { "Misc_Fuses_20A", true, "Electrical Fuse (20A)", "Area_Downtown" },
+                { "Misc_Ring_Alice", true, "Gold Ring (Alice's)", "Area_Downtown" },
+                { "Grp_Downtown_Memento", true, "Mementos", "Area_Downtown" },
+                    { "Artifact_IncreasedMeleeDamageDurabilityLoss_Tooth", true, "Mended Tooth", "Grp_Downtown_Memento" },
+                    { "Artifact_BetterHeadshot_Smooth_Stone", true, "Smooth Stone With A Hole", "Grp_Downtown_Memento" },
+                    { "Artifact_FasterHealing_Polaroid", true, "Repaired Polaroid", "Grp_Downtown_Memento" },
+                    { "Artifact_BetterRunningAttack_Ram_Buckle", true, "Worn Silver Buckle", "Grp_Downtown_Memento" },
+                    { "Artifact_IncreasedChargeAttack_Smooth_Coin", true, "Faceless Coin", "Grp_Downtown_Memento" },
+                { "Grp_Downtown_Star", true, "Stars", "Area_Downtown" },
+                    { "Star_RabbitHole", true, "Star - The Rabbit Hole", "Grp_Downtown_Star" },
+                    { "Star_DiggerHole", true, "Star - Digging Man's Hole", "Grp_Downtown_Star" },
+                    { "Grp_Apartments", true, "Union Apartments", "Area_Downtown" },
+                    { "Misc_Apartment_Stairwell_Key", false, "Union Level 3 Key", "Grp_Apartments" },
+                    { "misc_terpentine", false, "Paint Solvent", "Grp_Apartments" },
+                    { "Misc_Elevator_Button", true, "Elevator 4A Button", "Grp_Apartments" },
+                    { "Key_Apartment_4B", true, "Apartment 4B Key", "Grp_Apartments" },
+                    { "Boss_Apartment", true, "Defeat the Union Apartment Boss", "Grp_Apartments" },
+                    { "Misc_Station_Bell_D", true, "Cable Station Bell (D) - Union Apartments", "Grp_Apartments" },
+                    { "Grp_Apartments_Memento", true, "Mementos", "Grp_Apartments" },
+                        { "Artifact_Swimming_Glass_Shard", true, "Sea Polished Glass Shard", "Grp_Apartments_Memento" },
+                        { "Artifact_IncreasedMeleeDamageCombo_V_Pick", true, "V Guitar Pick", "Grp_Apartments_Memento" },
+                { "Grp_TownSquare", true, "Town Square", "Area_Downtown" },
+                    { "Misc_Park_Tong", true, "Fireplace Tongs", "Grp_TownSquare" },
+                    { "Key_Park_Townhall_Office", false, "Townhall Office Key", "Grp_TownSquare" },
+                    { "Misc_Park_Mold", true, "Mask Mold", "Grp_TownSquare" },
+                    { "Misc_Park_Mask2", true, "Blissful Mask", "Grp_TownSquare" },
+                    { "Misc_Plaster", false, "Unmixed Clay", "Grp_TownSquare" },
+                    { "Misc_Manhole_Cover_Key", true, "Manhole Cover Key", "Grp_TownSquare" },
+                    { "Misc_Park_Mask1", true, "Weeping Mask", "Grp_TownSquare" },
+                    { "Misc_Park_Mask4", true, "Malformed Mask", "Grp_TownSquare" },
+                    { "Boss_Pursuer", true, "Defeat the Town Hall Boss", "Grp_TownSquare" },
+                    { "Misc_Station_Bell_F", true, "Cable Station Bell (F) - Town Hall", "Grp_TownSquare" },
+                    { "Grp_TownSquare_Memento", true, "Mementos", "Grp_TownSquare" },
+                        { "Artifact_ReducedMeleeStaminaCost_Sober_Chip", true, "30 Days Sober", "Grp_TownSquare_Memento" },
+                        { "Artifact_IncreasedMeleeDamageLowHP_Broken_Watch", true, "Cracked Wrist Watch", "Grp_TownSquare_Memento" },
+                { "Grp_Sewers", true, "Sewers", "Area_Downtown" },
+                    { "Misc_Cog_Medium", true, "Heavy Mechanical Cog", "Grp_Sewers" },
+                    { "Sewer_Flow_A", true, "Sluice Gate Flow A", "Grp_Sewers" },
+                    { "Sewer_Flow_B", true, "Sluice Gate Flow B", "Grp_Sewers" },
+                    { "Sewer_Flow_C", true, "Sluice Gate Flow C", "Grp_Sewers" },
+                    { "Boss_Fogshambler", true, "Defeat the Sewers Boss", "Grp_Sewers" },
+                    { "Misc_Station_Bell_E", true, "Cable Station Bell (E) - Sewers", "Grp_Sewers" },
+                    { "Grp_Sewers_Memento", true, "Mementos", "Grp_Sewers" },
+                        { "Artifact_IncreasedRangedDamageHigherRecoil_Spur", true, "Rusted Spur", "Grp_Sewers_Memento" },
+                        { "Artifact_EnableDodgeRoll_Cat_Collar", true, "Cat Collar", "Grp_Sewers_Memento" },
+                        { "Artifact_IncreasedSlashingDamage_Driftwood_Stake", true, "Driftwood Stake", "Grp_Sewers_Memento" },
+            { "Area_Riverside", true, "Riverside", "Splits" },
+                { "Key_Riverside_Path", false, "Riverside Junkyard Gate Key", "Area_Riverside" },
+                { "Tool_Flashlight", true, "Flashlight", "Area_Riverside" },
+                { "Melee_Crowbar", true, "Crowbar", "Area_Riverside" },
+                { "Boss_Sheriff", true, "Defeat Deputy Roberts", "Area_Riverside" },
+                { "Misc_Station_Bell_A", true, "Cable Station Bell (A) - Sheriff Station", "Area_Riverside" },
+                { "Grp_Riverside_Memento", true, "Mementos", "Area_Riverside" },
+                    { "Artifact_RateOfFire_Snake_Earring", true, "Snake Earring", "Grp_Riverside_Memento" },
+                    { "Artifact_ReducedDodgingStaminaCost_Hula", true, "Hula Figurine", "Grp_Riverside_Memento" },
+                    { "Artifact_LastShotMagazineBonusDamage_Badge", true, "Badge 0013", "Grp_Riverside_Memento" },
+            { "Area_ChurchHill", true, "Church Hill", "Splits" },
+                { "Key_Church_Flower", true, "Flower Shop Key", "Area_ChurchHill" },
+                { "Key_Church_Hill_Crematorium", true, "Funeral Home Key", "Area_ChurchHill" },
+                { "Key_Church_Cemetary", false, "Cemetery Key", "Area_ChurchHill" },
+                { "Misc_Parish_Cube_1", true, "Metal Cube 1", "Area_ChurchHill" },
+                { "Melee_Sledgehammer", true, "Sledgehammer", "Area_ChurchHill" },
+                { "Misc_Church_Lever", true, "Crank Handle", "Area_ChurchHill" },
+                { "Misc_Parish_Cube_2", true, "Metal Cube 2", "Area_ChurchHill" },
+                { "Misc_Parish_Cube_3", true, "Metal Cube 3", "Area_ChurchHill" },
+                { "Boss_Church", true, "Defeat the Church Boss", "Area_ChurchHill" },
+                { "Misc_Station_Bell_B", true, "Cable Station Bell (B) - Church Hill", "Area_ChurchHill" },
+                { "Grp_ChurchHill_Memento", true, "Mementos", "Area_ChurchHill" },
+                    { "Artifact_FasterSprint_Compass", true, "Damaged Compass Memento", "Grp_ChurchHill_Memento" },
+                    { "Artifact_IncreasedRangedDmgMoreDmgTaken_Dice", true, "Dice Pair", "Grp_ChurchHill_Memento" },
+                    // Either/or memento: the bird you feed decides which corsage drops.
+                    { "Artifact_BetterWeaponHandling_Corsage_Flower", true, "Old Corsage", "Grp_ChurchHill_Memento" },
+                    { "Artifact_MoreDamage_Corsage_Bloody", true, "Bloody Corsage", "Grp_ChurchHill_Memento" },
+                { "Grp_ChurchHill_Star", true, "Stars", "Area_ChurchHill" },
+                    { "Star_ChurchCowboy", true, "Star - Cowboy, Quiet Hour", "Grp_ChurchHill_Star" },
+            { "Area_Mountain", true, "Mt. Siah Kopa", "Splits" },
+                { "CableCar_Mountain", true, "Cable Car Arrived On Mountain", "Area_Mountain" },
+                { "Misc_Fuses_40A_2", true, "Electrical Fuse (40A) 2", "Area_Mountain" },
+                { "Misc_Fuses_40A_3", true, "Electrical Fuse (40A) 3", "Area_Mountain" },
+                { "Grp_Thelend", true, "Thelend Broadcasting", "Area_Mountain" },
+                    { "Key_Studio_Backdoor", true, "Backdoor Key", "Grp_Thelend" },
+                    { "Misc_Studio_Lens_Cyan", true, "Cyan Lens", "Grp_Thelend" },
+                    { "Key_Studio_Staff", false, "Stage 1 Key", "Grp_Thelend" },
+                    { "Misc_Studio_Lens_Magenta", true, "Magenta Lens", "Grp_Thelend" },
+                    { "Key_Studio_Tower", true, "Tower Key", "Grp_Thelend" },
+                    { "Misc_Studio_Lens_Yellow", true, "Yellow Lens", "Grp_Thelend" },
+                    { "Boss_Pursuer2", true, "Defeat the Thelend Broadcasting Boss", "Grp_Thelend" },
+                    { "Grp_Thelend_Memento", true, "Mementos", "Grp_Thelend" },
+                        { "Artifact_IncreasedHealthDmgStamina_8_Ball", true, "8 Ball Gear Shift", "Grp_Thelend_Memento" },
+                        { "Artifact_FasterMeleeCharge_Glove", true, "Red Driving Glove", "Grp_Thelend_Memento" },
+                    { "Grp_Thelend_Star", true, "Stars", "Grp_Thelend" },
+                        { "Star_ThelendNPC", true, "Star - Thelend Broadcasting Lot NPC", "Grp_Thelend_Star" },
+            { "Area_Between", true, "A Place Between", "Splits" },
+                { "Grp_Between", true, "Nightmare Studio", "Area_Between" },
+                    { "Misc_Studio_Red_Tape", true, "Cassette Tape", "Grp_Between" },
+                    { "Misc_Nightmare_Studio_Spike_1", true, "Spike 1", "Grp_Between" },
+                    { "Misc_Wire_Cutter", true, "Wire Cutter", "Grp_Between" },
+                    { "Misc_Nightmare_Studio_Spike_2", true, "Spike 2", "Grp_Between" },
+                    { "Misc_Studio_Dial", true, "Rotary Dial", "Grp_Between" },
+                    { "Misc_Nightmare_Studio_Spike_3", true, "Spike 3", "Grp_Between" },
+                    { "Boss_Madam", true, "Defeat Strange Tree Boss", "Grp_Between" },
+                    { "Grp_Between_Memento", true, "Mementos", "Grp_Between" },
+                        { "Artifact_RangedPenetration_Polaroid_Negative", true, "Polaroid Negative", "Grp_Between_Memento" },
+            { "Ring_Box_Opened", true, "Eddie's Ring (ring box, all 5 stars)", "Splits" },
             { "EndingsSplits", true, "Endings", "Splits" },
-                { "Choice_Leave", true, "Leave", "EndingsSplits" },
-                    { "Shoot_Eddie", true, "Shoot Eddie", "Choice_Leave" },
-                    { "Ending_Leave", true, "Leave", "Choice_Leave" },
+                { "Choice_Shoot", true, "Kill or Leave Eddie Velvet", "EndingsSplits" },
+                    { "Shoot_Eddie", true, "Kill Eddie", "Choice_Shoot" },
+                    { "Leave_Eddie", true, "Leave Eddie", "Choice_Shoot" },
+                { "Ending_Leave", true, "ENDING - Leave", "EndingsSplits" },
+                { "Ending_Live", true, "ENDING - Live", "EndingsSplits" },
+                { "Choice_Rest", true, "'Rest' Ending", "EndingsSplits" },
+                    { "Boss_Server", true, "Defeat The Server", "Choice_Rest" },
+                    { "Ending_Rest", true, "ENDING - Rest", "Choice_Rest" },
+                    
     };
 
     vars.Uhara.Settings.Create(_settings);
@@ -121,6 +189,8 @@ init
     vars.Instance.Watch<bool>("SewerFlowCOpen", "CarpenterScripts::GlobalReferences", "m_instance", "Variables", "Progression", "PV_Sewer_Flow_C_Open", "m_value");    
     vars.Instance.Watch<bool>("TunnelBossDefeated", "CarpenterScripts::GlobalReferences", "m_instance", "Variables", "Progression", "PV_Outskirts_Tunnel_Boss_Defeated", "m_value");
     vars.Instance.Watch<bool>("TunnelBossActive", "CarpenterScripts::GlobalReferences", "m_instance", "Variables", "Progression", "PV_Outskirts_Tunnel_Boss_Active", "m_value");
+    vars.Instance.Watch<bool>("EddieSpared", "CarpenterScripts::GlobalReferences", "m_instance", "Variables", "Progression", "PV_EddieSpared", "m_value");
+    vars.Instance.Watch<bool>("PursuerActive", "CarpenterScripts::GlobalReferences", "m_instance", "Variables", "Progression", "PV_Park_Pursuer_Active", "m_value");
     vars.Instance.Watch<IntPtr>("ExaminableAnchor", "CarpenterScripts::GlobalReferences", "m_instance", "Anchors", "Generic", "ExaminableAnchor");
     vars.Instance.Watch<IntPtr>("NearbyInteractableAnchor", "CarpenterScripts::GlobalReferences", "m_instance", "Anchors", "Generic", "NearbyInteractableAnchor");
     vars.Instance.Watch<int>("EndingState", "CarpenterScripts::GameCompletionSummary", "m_gameEndingState");
@@ -128,7 +198,7 @@ init
     vars.Instance.Watch<IntPtr>("Enemies", "CarpenterScripts::GlobalReferences", "m_instance", "Sets", "Generic", "EnemyPresenceSet", "m_items");
     vars.Instance.Watch<IntPtr>("EnemiesAlt", "CarpenterScripts::EnemyPresenceSet", "m_items");
 
-    // Initalize the relevant current instances
+    // Current-instance defaults
     current.ActiveScene = "";
     current.cutsceneActive = false;
     current.Enemies = IntPtr.Zero;
@@ -140,7 +210,6 @@ init
     current.EddieNearClosedAt = DateTime.MinValue;
     vars.TotalTime = 0.0f;
     vars.LastPlaytime = 0.0f;
-    vars.SheriffSeen = false;
     current.InvSize = -1;
     current.SpecialSize = -1;
     current.MementoSize = -1;
@@ -170,7 +239,8 @@ onStart
     current.MementoSize = -1;
     current.StashSize = -1;
     vars.PrevStashEntries.Clear();
-    vars.SheriffSeen = false;
+    vars.EddieSceneSeen = false;
+    vars.BossSeen.Clear();
 }
 
 update
@@ -181,38 +251,14 @@ update
     if (String.IsNullOrWhiteSpace(scene)) scene = vars.Utils.GetActiveSceneName();
     if (!String.IsNullOrWhiteSpace(scene) && scene != "UserPreferencesManager") current.ActiveScene = scene;
 
+    if (current.ActiveScene == "Nightmare_Studio_Alice_Exterior") vars.EddieSceneSeen = true;
+
     if (current.GameActive != 0)
     {
-        bool newGame = old.ActiveScene != "Outskirts_Diner_Interior" && current.ActiveScene == "Outskirts_Diner_Interior";
-        bool playtimeReset = current.Playtime < vars.LastPlaytime && current.Playtime < 5.0f && vars.LastPlaytime > 60.0f;
-
-        if (newGame || playtimeReset)
-        {
-            vars.CompletedSplits.Clear();
-            vars.PendingSplits.Clear();
-            vars.ItemNames.Clear();
-            vars.ItemCounts.Clear();
-            vars.TotalTime = 0.0f;
-            current.EddieExam = IntPtr.Zero;
-            current.EddieNear = IntPtr.Zero;
-            current.EddieClosedAt = DateTime.MinValue;
-            current.EddieNearClosedAt = DateTime.MinValue;
-            current.InvSize = -1;
-            current.SpecialSize = -1;
-            current.MementoSize = -1;
-            current.StashSize = -1;
-            vars.PrevStashEntries.Clear();
-            vars.SheriffSeen = false;
-        }
-        else if (current.Playtime < vars.LastPlaytime)
-        {
-            vars.TotalTime += vars.LastPlaytime - current.Playtime;
-        }
-
+        if (current.Playtime < vars.LastPlaytime) vars.TotalTime += vars.LastPlaytime - current.Playtime;
         vars.LastPlaytime = current.Playtime;
 
-        // Item box/stash guard: taking an item out of the box increases the
-        // player inventory size and looks like a pickup; skip stash transfers.
+        // Stash transfers raise the inventory size, so skip anything that came from the box.
         IntPtr stash = current.StashItems;
         int stashSize = stash != IntPtr.Zero ? vars.Resolver.Read<int>(stash + 0x18) : 0;
         current.StashSize = stashSize;
@@ -223,8 +269,35 @@ update
         {
             IntPtr stashArray = vars.Resolver.Read<IntPtr>(stash + 0x10);
             if (stashArray != IntPtr.Zero && stashSize >= 0 && stashSize <= 128)
-                for (int s = 0; s < stashSize; s++)
-                    currentStashEntries.Add(vars.Resolver.Read<IntPtr>(stashArray + 0x20 + s * 8));
+                for (int s = 0; s < stashSize; s++) currentStashEntries.Add(vars.Resolver.Read<IntPtr>(stashArray + 0x20 + s * 8));
+        }
+
+        bool stashBaseline = old.StashSize < 0;
+
+        if (stashSize != old.StashSize && stashSize > 0 && stashSize <= 128
+            && !vars.CompletedSplits.Contains("Ring_Box_Opened")
+            && settings.ContainsKey("Ring_Box_Opened") && settings["Ring_Box_Opened"])
+        {
+            for (int s = 0; s < currentStashEntries.Count; s++)
+            {
+                IntPtr maybeRing = currentStashEntries[s];
+                if (maybeRing == IntPtr.Zero) continue;
+
+                IntPtr ringDef = vars.Resolver.Read<IntPtr>(maybeRing + 0x18);
+                IntPtr ringCached = ringDef != IntPtr.Zero ? vars.Resolver.Read<IntPtr>(ringDef + 0x10) : IntPtr.Zero;
+                IntPtr ringField = ringCached != IntPtr.Zero ? ringCached + 0x38 : IntPtr.Zero;
+                IntPtr ringPtr = ringField != IntPtr.Zero ? vars.Resolver.Read<IntPtr>(ringField) : IntPtr.Zero;
+
+                string ringName = ringPtr != IntPtr.Zero ? vars.Resolver.ReadString(256, ReadStringType.UTF8, ringPtr) : null;
+                if (ringField != IntPtr.Zero && (String.IsNullOrWhiteSpace(ringName) || ringName.Length > 96))
+                    ringName = vars.Resolver.ReadString(256, ReadStringType.UTF8, ringField);
+
+                if (ringName != "Misc_Ring_Eddie") continue;
+
+                vars.CompletedSplits.Add("Ring_Box_Opened");
+                if (!stashBaseline) vars.PendingSplits.Add("Ring_Box_Opened");
+                break;
+            }
         }
 
         // Inventory Items
@@ -235,14 +308,24 @@ update
             int size = vars.Resolver.Read<int>(inv + 0x18);
             current.InvSize = size;
 
-            if (old.InvSize >= 0 && size > old.InvSize && size > 0 && size <= 128 && array != IntPtr.Zero)
+            if (array != IntPtr.Zero && size >= 0 && size <= 128)
             {
-                int newCount = size - old.InvSize;
+                bool primed = old.InvSize >= 0;
+                var deferred = new List<IntPtr>();
 
-                for (int i = size - newCount; i < size; i++)
+                vars.SeenNow.Clear();
+
+                for (int i = 0; i < size; i++)
                 {
-                    IntPtr entry = vars.Resolver.Read<IntPtr>(array + 0x20 + i * 8);
-                    if (entry == IntPtr.Zero) break;
+                    IntPtr seen = vars.Resolver.Read<IntPtr>(array + 0x20 + i * 8);
+                    if (seen == IntPtr.Zero) continue;
+                    vars.SeenNow.Add(seen);
+                }
+
+                foreach (IntPtr entry in vars.SeenNow)
+                {
+                    if (!primed) continue;
+                    if (vars.SeenPrev.Contains(entry)) continue;
                     if (stashMovedOut || vars.PrevStashEntries.Contains(entry)) continue;
 
                     IntPtr def = vars.Resolver.Read<IntPtr>(entry + 0x18);
@@ -254,12 +337,28 @@ update
                     if (nameField != IntPtr.Zero && (String.IsNullOrWhiteSpace(name) || name.Length > 96))
                         name = vars.Resolver.ReadString(256, ReadStringType.UTF8, nameField);
 
-                    if (String.IsNullOrWhiteSpace(name) || name.Length > 96) continue;
+                    if (String.IsNullOrWhiteSpace(name)) { deferred.Add(entry); continue; }
+                    if (name.Length > 96) continue;
 
                     vars.Uhara.Log("Item added: inventory " + name);
 
                     string key = name;
-                    if (settings.ContainsKey(name + "_1"))
+
+                    if (name == "Misc_Ring_Box_Star_1")
+                    {
+                        string starScene = current.ActiveScene;
+
+                        if (starScene == "Downtown_Rabbit_Hole_Interior_Bar") key = "Star_RabbitHole";
+                        else if (starScene == "Downtown_Caravan_Hole") key = "Star_DiggerHole";
+                        else if (starScene == "Motel_Interior_Bungalo_3") key = "Star_MotelRoom3";
+                        else if (starScene == "Downtown_Mess_Hall") key = "Star_ChurchCowboy";
+                        else if (starScene == "Studio_Exterior_Entrance") key = "Star_ThelendNPC";
+                    }
+                    else if (name == "Misc_Ring_Eddie")
+                    {
+                        key = "Ring_Box_Opened";
+                    }
+                    else if (settings.ContainsKey(name + "_1"))
                     {
                         int count = 0;
                         bool found = false;
@@ -290,10 +389,14 @@ update
                         vars.PendingSplits.Add(key);
                     }
                 }
+
+                vars.SeenPrev.Clear();
+                foreach (IntPtr seenEntry in vars.SeenNow) vars.SeenPrev.Add(seenEntry);
+                for (int d = 0; d < deferred.Count; d++) vars.SeenPrev.Remove(deferred[d]);
             }
         }
 
-        // Special Items Tracking
+        // Special items
         if (current.SpecialItems != IntPtr.Zero)
         {
             IntPtr inv = current.SpecialItems;
@@ -319,7 +422,8 @@ update
                     if (nameField != IntPtr.Zero && (String.IsNullOrWhiteSpace(name) || name.Length > 96))
                         name = vars.Resolver.ReadString(256, ReadStringType.UTF8, nameField);
 
-                    if (String.IsNullOrWhiteSpace(name) || name.Length > 96) continue;
+                    if (String.IsNullOrWhiteSpace(name)) { current.SpecialSize = old.SpecialSize; continue; }
+                    if (name.Length > 96) continue;
 
                     vars.Uhara.Log("Item added: special " + name);
 
@@ -358,7 +462,7 @@ update
             }
         }
 
-        // Mementos (artifacts) Tracking
+        // Mementos
         if (current.Mementos != IntPtr.Zero)
         {
             IntPtr inv = current.Mementos;
@@ -384,7 +488,8 @@ update
                     if (nameField != IntPtr.Zero && (String.IsNullOrWhiteSpace(name) || name.Length > 96))
                         name = vars.Resolver.ReadString(256, ReadStringType.UTF8, nameField);
 
-                    if (String.IsNullOrWhiteSpace(name) || name.Length > 96) continue;
+                    if (String.IsNullOrWhiteSpace(name)) { current.MementoSize = old.MementoSize; continue; }
+                    if (name.Length > 96) continue;
                     if (!name.StartsWith("Artifact_")) continue;
 
                     vars.Uhara.Log("Item added: memento " + name);
@@ -440,7 +545,7 @@ update
 
 split
 {
-    if (settings["Splits"] && current.GameActive != 0)
+    if (current.GameActive != 0)
     {
         // Pending item split detected in update
         if (vars.PendingSplits.Count > 0)
@@ -451,9 +556,7 @@ split
             return true;
         }
 
-        // Eddie finale. Shoot: the examine prompt closes, then the shoot target clears
-        // ~475ms later (measured 17/11). Leave: both clear in the same frame. Both close
-        // times are latched so the gap is judged after the target is already gone.
+        // Shoot: the target clears ~475 ms after the examine prompt, same frame on Leave.
         if (current.ActiveScene == "Nightmare_Studio_Alice_Exterior")
         {
             IntPtr exam = current.ExaminableAnchor != IntPtr.Zero ? vars.Resolver.Read<IntPtr>(current.ExaminableAnchor + 0x18) : IntPtr.Zero;
@@ -474,16 +577,14 @@ split
             if (examClosed) current.EddieClosedAt = DateTime.UtcNow;
             if (nearClosed) current.EddieNearClosedAt = DateTime.UtcNow;
 
-            if (current.EddieClosedAt != DateTime.MinValue && current.EddieNearClosedAt != DateTime.MinValue
-                && !vars.CompletedSplits.Contains("Shoot_Eddie"))
+            if (current.EddieClosedAt != DateTime.MinValue && current.EddieNearClosedAt != DateTime.MinValue && !vars.CompletedSplits.Contains("Shoot_Eddie"))
             {
                 double gap = (current.EddieNearClosedAt - current.EddieClosedAt).TotalMilliseconds;
 
                 if (gap >= 250 && gap <= 5000)
                 {
                     vars.CompletedSplits.Add("Shoot_Eddie");
-                    if (settings.ContainsKey("Shoot_Eddie") && settings["Shoot_Eddie"] && settings["Choice_Leave"]
-                        && settings["EndingsSplits"])
+                    if (settings.ContainsKey("Shoot_Eddie") && settings["Shoot_Eddie"])
                     {
                         vars.Uhara.Log("Split fired: Shoot_Eddie");
                         return true;
@@ -504,9 +605,15 @@ split
             current.EddieNearClosedAt = DateTime.MinValue;
         }
 
-        // Enemy tracking via GlobalReferences -> Sets.Generic.EnemyPresenceSet.m_items
-        // Boss rule: a presence with m_type == Boss(3) wins, otherwise the presence with
-        // the highest CharacterHealth max is the boss (the Sheriff boss is type 0)
+        if (current.EddieSpared && vars.EddieSceneSeen && settings.ContainsKey("Leave_Eddie") && settings["Leave_Eddie"] && !vars.CompletedSplits.Contains("Leave_Eddie"))
+        {
+            vars.Uhara.Log("Split fired: Leave_Eddie");
+            vars.CompletedSplits.Add("Leave_Eddie");
+            return true;
+        }
+
+        // Enemy set: GlobalReferences.m_instance.Sets.Generic.EnemyPresenceSet.m_items
+        // Boss rule: a type-3 presence wins, else the highest max (the Sheriff is type 0).
         IntPtr enemiesRoot = current.Enemies;
         if (enemiesRoot == IntPtr.Zero) enemiesRoot = current.EnemiesAlt;
 
@@ -522,8 +629,6 @@ split
                 break;
             }
 
-        if (!sheriffScene) vars.SheriffSeen = false;
-
         if (enemiesRoot != IntPtr.Zero)
         {
             int enemySize = vars.Resolver.Read<int>(enemiesRoot + 0x18);
@@ -535,7 +640,7 @@ split
                 if (array != IntPtr.Zero)
                 {
                     IntPtr boss = IntPtr.Zero;
-                    int bossType = -1, bossMax = 0, bossHp = 0, alive = 0;
+                    int bossType = -1, bossMax = 0, bossHp = 0;
                     bool valid = true;
 
                     for (int i = 0; i < enemySize; i++)
@@ -550,9 +655,10 @@ split
                         int max = vars.Resolver.Read<int>(healthPtr + 0x20);
                         int hp = vars.Resolver.Read<int>(healthPtr + 0xAC);
 
-                        if (hp > 0) alive++;
-
-                        if (boss == IntPtr.Zero || (type == 3 && bossType != 3) || (type != 3 && bossType != 3 && max > bossMax))
+                        // Type-3 wins, else highest max. At equal max the living presence beats a dead one:
+                        // a killed boss leaves its frame in the set at max, so the corpse would win the tie.
+                        if (boss == IntPtr.Zero || (type == 3 && bossType != 3) || (type != 3 && bossType != 3
+                             && (max > bossMax || (max == bossMax && hp > 0 && bossHp <= 0))))
                         {
                             boss = enemy;
                             bossType = type;
@@ -563,46 +669,40 @@ split
 
                     if (valid && vars.Resolver.Read<IntPtr>(enemiesRoot + 0x10) == array && vars.Resolver.Read<int>(enemiesRoot + 0x18) == enemySize)
                     {
-                        // Only treat a presence as a boss in a known boss scene, or if it has EnemyPresenceType.Boss
-                        // Everything else is a normal enemy.
+                        // Outside a known boss scene, only a type-3 presence counts.
                         if (!bossScene && bossType != 3) boss = IntPtr.Zero;
 
-                        // Church chapel: the 35 HP boss codename "Faceless" is a decoy 
-                        // The real boss is the 100 HP form that appears after the wave/enemy section
+                        // Church chapel: the 35 HP Faceless is a decoy, the real boss is 100.
                         if (current.ActiveScene.StartsWith("Nightmare_Church_Chapel") && bossMax < 100) boss = IntPtr.Zero;
 
-                        // Alley sewer: the Boss codename is "Fogshambler" and has 380 HP;
-                        // the 60 HP Shadow that lingers in the set must not be mistaken for the boss.
+                        // Alley sewer: the 380 HP Fogshambler; the lingering 60 HP Shadow must not win.
                         if (current.ActiveScene.StartsWith("Downtown_Market_St_Alley_Sewer") && bossMax < 300) boss = IntPtr.Zero;
+
+                        // Town hall: 35-45 HP waves precede the 325 boss, so floor at 100.
+                        if (current.ActiveScene.StartsWith("Park_Townhall_Assembly_Hall") && bossMax < 100) boss = IntPtr.Zero;
 
                         // General Boss Split
                         if (boss != IntPtr.Zero)
                         {
-                            // The Sheriff encounter is only considered started once boss entry has HP
-                            if (sheriffScene && bossMax > 0) vars.SheriffSeen = true;
+                            // Only count a boss once seen alive. Dead presences stay at hp=0, so a reset would
+                            // otherwise re-fire the split on the corpse.
+                            if (bossHp > 0) vars.BossSeen.Add(bossKey);
 
-                            // Boss died: boss reached zero HP.
-                            if (!sheriffScene && bossKey != "" && bossHp <= 0 && bossHp < bossMax && !vars.CompletedSplits.Contains(bossKey))
+                            // Fires when the chosen presence dies. The Sheriff keeps a 100 floor so the 45
+                            // deputy cannot trip it; the Town hall also needs PV_Park_Pursuer_Active.
+                            if (bossKey != "" && bossHp <= 0 && bossHp < bossMax && !vars.CompletedSplits.Contains(bossKey)
+                                && vars.BossSeen.Contains(bossKey) && (!sheriffScene || bossMax >= 100)
+                                && (!current.ActiveScene.StartsWith("Park_Townhall_Assembly_Hall") || current.PursuerActive))
                             {
                                 vars.CompletedSplits.Add(bossKey);
 
-                                if (settings.ContainsKey(bossKey) && settings[bossKey]) 
+                                // settings[bossKey] already requires every ancestor (Boss_Server sits under
+                                // Endings -> Choice_Rest), so no extra gating is needed here.
+                                if (settings.ContainsKey(bossKey) && settings[bossKey])
                                 {
                                     vars.Uhara.Log("Split fired: " + bossKey);
                                     return true;
                                 }
-                            }
-                        }
-
-                        // Sheriff: split only once the boss has been seen AND no enemy is alive
-                        if (sheriffScene && vars.SheriffSeen && alive == 0 && !vars.CompletedSplits.Contains("Boss_Sheriff"))
-                        {
-                            vars.CompletedSplits.Add("Boss_Sheriff");
-
-                            if (settings.ContainsKey("Boss_Sheriff") && settings["Boss_Sheriff"]) 
-                            {
-                                vars.Uhara.Log("Split fired: Boss_Sheriff"); 
-                                return true;
                             }
                         }
                     }
@@ -651,17 +751,56 @@ split
         {
             vars.CompletedSplits.Add("Ending_Leave");
 
-            if (settings.ContainsKey("Ending_Leave") && settings["Ending_Leave"] && settings["Choice_Leave"] && settings["EndingsSplits"]) 
+            if (settings.ContainsKey("Ending_Leave") && settings["Ending_Leave"]) 
             {
                 vars.Uhara.Log("Split fired: Ending_Leave");
                 return true; 
             }
         }
 
+        // Rest ending
+        if (current.EndingState == 2 && !vars.CompletedSplits.Contains("Ending_Rest"))
+        {
+            vars.CompletedSplits.Add("Ending_Rest");
+
+            if (settings.ContainsKey("Ending_Rest") && settings["Ending_Rest"])
+            {
+                vars.Uhara.Log("Split fired: Ending_Rest");
+                return true;
+            }
+        }
+
+        // Live ending
+        if (current.EndingState == 3 && !vars.CompletedSplits.Contains("Ending_Live"))
+        {
+            vars.CompletedSplits.Add("Ending_Live");
+
+            if (settings.ContainsKey("Ending_Live") && settings["Ending_Live"])
+            {
+                vars.Uhara.Log("Split fired: Ending_Live");
+                return true;
+            }
+        }
+
         // Sluice gate flows
-        if (current.SewerFlowAOpen && settings.ContainsKey("Sewer_Flow_A") && settings["Sewer_Flow_A"] && !vars.CompletedSplits.Contains("Sewer_Flow_A")) { vars.CompletedSplits.Add("Sewer_Flow_A"); vars.Uhara.Log("Split fired: Sewer_Flow_A"); return true; }
-        if (current.SewerFlowBOpen && settings.ContainsKey("Sewer_Flow_B") && settings["Sewer_Flow_B"] && !vars.CompletedSplits.Contains("Sewer_Flow_B")) { vars.CompletedSplits.Add("Sewer_Flow_B"); vars.Uhara.Log("Split fired: Sewer_Flow_B"); return true; }
-        if (current.SewerFlowCOpen && settings.ContainsKey("Sewer_Flow_C") && settings["Sewer_Flow_C"] && !vars.CompletedSplits.Contains("Sewer_Flow_C")) { vars.CompletedSplits.Add("Sewer_Flow_C"); vars.Uhara.Log("Split fired: Sewer_Flow_C"); return true; }
+        if (current.SewerFlowAOpen && settings.ContainsKey("Sewer_Flow_A") && settings["Sewer_Flow_A"] && !vars.CompletedSplits.Contains("Sewer_Flow_A")) 
+        { 
+            vars.CompletedSplits.Add("Sewer_Flow_A"); 
+            vars.Uhara.Log("Split fired: Sewer_Flow_A"); 
+            return true; 
+        }
+        if (current.SewerFlowBOpen && settings.ContainsKey("Sewer_Flow_B") && settings["Sewer_Flow_B"] && !vars.CompletedSplits.Contains("Sewer_Flow_B")) 
+        { 
+            vars.CompletedSplits.Add("Sewer_Flow_B"); 
+            vars.Uhara.Log("Split fired: Sewer_Flow_B"); 
+            return true; 
+        }
+        if (current.SewerFlowCOpen && settings.ContainsKey("Sewer_Flow_C") && settings["Sewer_Flow_C"] && !vars.CompletedSplits.Contains("Sewer_Flow_C")) 
+        { 
+            vars.CompletedSplits.Add("Sewer_Flow_C"); 
+            vars.Uhara.Log("Split fired: Sewer_Flow_C"); 
+            return true; 
+        }
     }
 }
 
@@ -673,6 +812,12 @@ isLoading
 gameTime
 {
     return TimeSpan.FromSeconds(vars.LastPlaytime + vars.TotalTime);
+}
+
+reset
+{
+    return settings.ContainsKey("AutoReset") && settings["AutoReset"] && current.ActiveScene == "IntroScene"
+        && !String.IsNullOrEmpty(old.ActiveScene) && old.ActiveScene != "IntroScene";
 }
 
 onReset
