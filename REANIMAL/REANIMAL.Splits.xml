@@ -215,6 +215,32 @@
                     <Setting Id="DLC1EndSplit" Label="DLC 1 - Prisoner (End)" State="true" />
                 </Setting>
             </Setting>
+            <Setting Id="RedFlags" Label="2. Red Flags" State="true">
+                <Setting Id="DLC2Chapter1" Label="Sub-Chapter 1 - The Only Way" State="true">
+                    <Setting Id="BP_CP_01_BasementStart" Label="Basement Start" State="true" />
+                    <Setting Id="BP_CP_01_BasementPowerOn2" Label="Basement Power On" State="true" />
+                    <Setting Id="BP_CP_01_BasementCatwalkReturn" Label="Basement Catwalk Return" State="true" />
+                    <Setting Id="BP_CP_FloorC_Entrance" Label="Floor C Entrance" State="true" />
+                    <Setting Id="BP_CP_FloorC_Backstage" Label="Floor C Backstage" State="true" />
+                    <Setting Id="BP_CP_FloorC_Newsroom" Label="Floor C Newsroom" State="true" />
+                    <Setting Id="BP_CP_FloorC_ComputerRoomBeforeCombat" Label="Floor C Computer Room Before Combat" State="true" />
+                </Setting>
+                <Setting Id="DLC2Chapter2" Label="Sub-Chapter 2 - The Life of Dead Things" State="true">
+                    <Setting Id="BP_CP_FloorC_BrokenHallwayFirstTime" Label="Floor C Broken Hallway First Time" State="true" />
+                    <Setting Id="BP_CP_FloorC_NewsRoomReturn" Label="Floor C Newsroom Return" State="true" />
+                    <Setting Id="BP_CP_FloorB_Stairs" Label="Floor B Stairs Enter" State="true" />
+                    <Setting Id="BP_CP_FloorB_Backstage" Label="Floor B Backstage" State="true" />
+                    <Setting Id="BP_CP_FloorB_CubiclesStart_Soft" Label="Floor B Cubicles Start" State="true" />
+                    <Setting Id="BP_CheckpointVolume" Label="Floor B Maze Start" State="true" />
+                    <Setting Id="DLC2MazeEndTransition" Label="Maze End Transition" State="true" />
+                </Setting>
+                <Setting Id="DLC2Chapter3" Label="Sub-Chapter 3 - Cell Division" State="true">
+                    <Setting Id="BP_CP_FloorA_Cafeteria" Label="Floor A Cafeteria" State="true" />
+                    <Setting Id="BP_CP_FloorA_MimicCombat_Soft" Label="Floor A Mimic Combat Start" State="true" />
+                    <Setting Id="BP_CP_FloorB_Stairs_CrescendoMid_Soft" Label="Floor B Stairs Crescendo Mid" State="true" />
+                    <Setting Id="DLC2EndSplit" Label="DLC 2 - Red Flags (End)" State="true" />
+                </Setting>
+            </Setting>
         </Setting>
         <Setting Id="ILSplits" Label="Individual Level Splits" State="false">
             <Setting Id="ILSplitsMain" Label="Main Game" State="false">

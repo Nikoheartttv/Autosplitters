@@ -22,6 +22,10 @@ init
             version = "Steam (Version 356579)";
             vars.SpawnFadeDataFadeAmount = 0x700;
             break;
+        case "11257DE37023D3E6F3760901905691F8":
+            version = "Steam (Version 376329)";
+            vars.SpawnFadeDataFadeAmount = 0x708;
+            break;
 		default: 
             version = "Steam";
             vars.SpawnFadeDataFadeAmount = 0x750;
@@ -48,6 +52,7 @@ init
     {
         if (string.IsNullOrEmpty(name)) return false;
         if (name.Contains("BaseDeathEffects")) return false;
+        if (name.Contains("CritterKilled")) return false;
 
         return name.StartsWith("DeathHandler_") || name.StartsWith("PlayerDeathHandler_") || name.StartsWith("DLC_DeathHandler_");
     });
@@ -68,8 +73,11 @@ init
     vars.Events.FunctionFlag("DLCPrisonerEnd", "BP_DLCMother_BikeChase_01_C", "BP_DLCMother_BikeChase_01_C", "HIP_Chase End");
     vars.Events.FunctionFlag("TeleportPlayers", "BP_TeleportPlayers_SIG_C", "BP_TeleportPlayers_SIG_C", "HIP_TeleportPlayers");
     vars.Events.FunctionFlag("TeleportPlayersFinished", "BP_TeleportPlayers_SIG_C", "BP_TeleportPlayers_SIG_C", "OnTeleportFinished");
+    vars.Events.FunctionFlag("DLC2RedFlagsStart", "SEQ_DLC2_AfterCrashIntro_DirectorBP_C", "SEQ_DLC2_AfterCrashIntro_DirectorBP_C", "SequenceEvent__ENTRYPOINTSEQ_DLC2_AfterCrashIntro_DirectorBP");
+    vars.Events.FunctionFlag("DLC2RedFlagsEnd", "SEQ_DLC2_VignetteEnding_DirectorBP_C", "SEQ_DLC2_VignetteEnding_DirectorBP_C", "SequenceEvent__ENTRYPOINTSEQ_DLC2_VignetteEnding_DirectorBP");
 
     vars.Loading = false;
+    vars.MazeEndReached = false;
     vars.Chpt1ILIntro = false;
     vars.Chapter7ILSafeguard = false;
     vars.Chapter7Split = false;
@@ -222,7 +230,8 @@ start
 
     return (current.CameraDepth < old.CameraDepth && old.CameraDepth > 1f && current.World == "MLVL_EverholmWorld" 
         && (vars.LastUpdatedWorld == "LVL_MainMenu" || vars.LastUpdatedWorld == "")) ||
-        (vars.Resolver.CheckFlag("DLCPrisonerStart") && current.World == "LVL_DLC_Caves");
+        (vars.Resolver.CheckFlag("DLCPrisonerStart") && current.World == "LVL_DLC_Caves") ||
+        (vars.Resolver.CheckFlag("DLC2RedFlagsStart") && current.World == "LVL_DLC_Office");
 }
 
 onStart
@@ -244,6 +253,7 @@ onStart
     vars.LevelsDataLast = IntPtr.Zero;
     vars.LevelsNumLast = -1;
     vars.Loading = false;
+    vars.MazeEndReached = false;
 }
 
 update
@@ -268,6 +278,7 @@ update
         vars.LevelsNumLast = -1;
         vars.Loading = false;
         vars.Uhara.Log("World: " + current.World);
+        vars.MazeEndReached = false;
     }
 
     var checkpointName = vars.Utils.FNameToString(current.CheckpointFName);
@@ -405,6 +416,8 @@ update
     if (vars.Resolver.CheckFlag("Chapter7IL") && vars.Chapter7ILSafeguard) vars.Chapter7Split = true;
 
     if (old.CheckpointName != current.CheckpointName && current.CheckpointName == "BP_CP_WarTown_SheepbeastClimbsHouse") vars.Chapter8ILSafeguard = true;
+
+    if (current.CheckpointName == "BP_CheckpointVolume_MazeEnd") vars.MazeEndReached = true;
 }
 
 split
@@ -436,6 +449,19 @@ split
     if (vars.Resolver.CheckFlag("DLCPrisonerEnd") && settings.ContainsKey("DLC1EndSplit") && settings["DLC1EndSplit"] && !vars.CompletedSplits.Contains("DLC1EndSplit"))
     {
         vars.CompletedSplits.Add("DLC1EndSplit");
+        return true;
+    }
+
+    if (vars.MazeEndReached && (vars.Resolver.CheckFlag("TeleportPlayers") || vars.Resolver.CheckFlag("TeleportPlayersFinished")) && settings.ContainsKey("DLC2MazeEndTransition") && settings["DLC2MazeEndTransition"] && !vars.CompletedSplits.Contains("DLC2MazeEndTransition"))
+    {
+        vars.CompletedSplits.Add("DLC2MazeEndTransition");
+        vars.MazeEndReached = false;
+        return true;
+    }
+
+    if (vars.Resolver.CheckFlag("DLC2RedFlagsEnd") && settings.ContainsKey("DLC2EndSplit") && settings["DLC2EndSplit"] && !vars.CompletedSplits.Contains("DLC2EndSplit"))
+    {
+        vars.CompletedSplits.Add("DLC2EndSplit");
         return true;
     }
 
@@ -523,6 +549,7 @@ onReset
     vars.LevelsDataLast = IntPtr.Zero;
     vars.LevelsNumLast = -1;
     vars.Loading = false;
+    vars.MazeEndReached = false;
 }
 
 exit
