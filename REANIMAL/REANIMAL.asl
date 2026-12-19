@@ -74,7 +74,7 @@ init
     vars.Events.FunctionFlag("TeleportPlayers", "BP_TeleportPlayers_SIG_C", "BP_TeleportPlayers_SIG_C", "HIP_TeleportPlayers");
     vars.Events.FunctionFlag("TeleportPlayersFinished", "BP_TeleportPlayers_SIG_C", "BP_TeleportPlayers_SIG_C", "OnTeleportFinished");
     vars.Events.FunctionFlag("DLC2RedFlagsStart", "SEQ_DLC2_AfterCrashIntro_DirectorBP_C", "SEQ_DLC2_AfterCrashIntro_DirectorBP_C", "SequenceEvent__ENTRYPOINTSEQ_DLC2_AfterCrashIntro_DirectorBP");
-    vars.Events.FunctionFlag("DLC2RedFlagsEnd", "SEQ_RooftopHatchEscape_DirectorBP_C", "SEQ_RooftopHatchEscape_DirectorBP_C", "ExecuteUbergraph_SEQ_RooftopHatchEscape_DirectorBP");
+    vars.Events.FunctionFlag("DLC2RedFlagsEnd", "SEQ_RooftopHatchEscape_DirectorBP_C", "SEQ_RooftopHatchEscape_DirectorBP_C", "OnCreated");
 
     vars.Loading = false;
     vars.MazeEndReached = false;
