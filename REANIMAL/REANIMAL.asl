@@ -433,7 +433,14 @@ split
 
     if (old.CheckpointName != current.CheckpointName && !string.IsNullOrEmpty(current.CheckpointName))
     {
-        if (settings.ContainsKey(current.CheckpointName) && settings[current.CheckpointName] && !vars.CompletedSplits.Contains(current.CheckpointName))
+        bool requiresNewsroom = current.CheckpointName == "BP_CP_FloorB_Stairs"
+            || current.CheckpointName == "BP_CP_FloorC_Stairs"
+            || current.CheckpointName == "BP_CP_FloorC_ComputerRoomBeforeCombat"
+            || current.CheckpointName == "BP_CP_FloorC_BrokenHallwayFirstTime"
+            || current.CheckpointName == "BP_CP_FloorC_NewsRoomReturn"
+            || current.CheckpointName == "BP_CP_FloorA_MimicCombat_Soft";
+        bool newsroomCompleted = vars.CompletedSplits.Contains("BP_CP_FloorC_Newsroom");
+        if ((!requiresNewsroom || newsroomCompleted) && settings.ContainsKey(current.CheckpointName) && settings[current.CheckpointName] && !vars.CompletedSplits.Contains(current.CheckpointName))
         {
             vars.CompletedSplits.Add(current.CheckpointName);
             return true;
