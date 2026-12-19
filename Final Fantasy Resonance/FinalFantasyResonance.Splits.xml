@@ -1,0 +1,40 @@
+<Settings>
+    <Setting Id="Splits" Label="Splits" State="true">
+        <Setting Id="EncounterSplits" Label="Encounter Splits" State="true">
+            <Setting Id="MainStoryBosses" Label="Main Story Bosses" State="true">
+                <Setting Id="IronGiant" Label="Iron Giant (Tutorial Boss)" State="true" />
+                <Setting Id="401" Label="Belmodar" State="true" />
+                <Setting Id="159" Label="Hell's Rider" State="true" />
+                <Setting Id="2004" Label="The Hunger" State="true" />
+                <Setting Id="451" Label="Siren" State="true" />
+                <Setting Id="440" Label="Liquid Thunder" State="true" />
+                <Setting Id="447" Label="Mom Bomb" State="true" />
+                <Setting Id="409" Label="Aether" State="true" />
+                <Setting Id="2013" Label="Wave Lopros" State="true" />
+                <Setting Id="2012" Label="Water Dragon" State="true" />
+                <Setting Id="459" Label="Leviathan" State="true" />
+                <Setting Id="411" Label="Alluvion" State="true" />
+                <Setting Id="413" Label="Ignis" State="true" />
+                <Setting Id="426" Label="Emperor of Zoldaad" State="true" />
+                <Setting Id="415" Label="Lazarov" State="true" />
+                <Setting Id="305" Label="Slagworm" State="true" />
+                <Setting Id="428" Label="Byblos" State="true" />
+                <Setting Id="416" Label="Dark Fina" State="true" />
+                <Setting Id="421" Label="Tellus" State="true" />
+                <Setting Id="417" Label="Lux" State="true" />
+                <Setting Id="418" Label="Elfridt" State="true" />
+                <Setting Id="448" Label="ArchaeoAvis" State="true" />
+                <Setting Id="446" Label="Dad bomb" State="true" />
+                <Setting Id="443" Label="Dragon" State="true" />
+                <Setting Id="250" Label="Yakhanati" State="true" />
+                <Setting Id="2063" Label="Aether" State="true" />
+                <Setting Id="2064" Label="Ignis" State="true" />
+                <Setting Id="2066" Label="Tellus" State="true" />
+                <Setting Id="2067" Label="Umbra" State="true" />
+                <Setting Id="422" Label="Behemoth" State="true" />
+                <Setting Id="424" Label="Chaotic Darkness - Phase 1" State="true" />
+                <Setting Id="425" Label="Chaotic Darkness - Phase 2" State="true" />
+            </Setting>
+        </Setting>
+    </Setting>
+</Settings>
