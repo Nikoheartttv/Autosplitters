@@ -14,7 +14,6 @@ startup
     vars.victoryConfirmed = false;
     vars.finalBossZeroHp = false;
     vars.finalBossFlash = false;
-    vars.lastRoster = "";
     vars.innFade = false;
 }
 
@@ -62,7 +61,7 @@ init
         return IntPtr.Zero;
     });
 
-    // World Name + pointers
+    // World name and pointers
     vars.Resolver.Watch<IntPtr>("WorldPtr", vars.Utils.GWorld);
     vars.Resolver.Watch<uint>("GWorldName", vars.Utils.GWorld, 0x18);
     current.World = "";
@@ -71,7 +70,6 @@ init
     vars.Resolver.Watch<IntPtr>("GIPtr", vars.Utils.GEngine, 0x1248);
     current.Task = "";
     current.Movie = null; // null on the first tick so a script reload mid-movie is not treated as a transition
-    current.TalkEvent = "";
     current.TalkEventSequence = null; // null on the first tick so a script reload mid-sequence is not treated as a transition
 
     // World subsystem pointers (cached per UWorld) and state read from them in update
@@ -98,7 +96,6 @@ onStart
     vars.victoryConfirmed = false;
     vars.finalBossZeroHp = false;
     vars.finalBossFlash = false;
-    vars.lastRoster = "";
     vars.innFade = false;
     timer.IsGameTimePaused = true;
 }
@@ -114,7 +111,6 @@ update
 
     var world = vars.Utils.FNameToString(current.GWorldName);
     if (!string.IsNullOrEmpty(world) && world != "None") current.World = world;
-    if (old.World != current.World) vars.Uhara.Log("[FFRS] World: " + old.World + " -> " + current.World);
 
     // Resolve world/GameInstance subsystems by class name when their pointers change
     if (old.WorldPtr != current.WorldPtr)
@@ -132,13 +128,12 @@ update
         current.SaveDataManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_MuchaSaveDataManager");
     }
 
-    // Read state from resolved subsystems (task, movie, talk event/sequence)
+    // Read task, movie and talk event sequence
     var task = vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.TaskManager + 0x38, 0x18));
     current.Task = (string.IsNullOrEmpty(task) || task == "None") ? "" : task;
     var movie = vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.MovieSubsystem + 0x30, 0x370, 0xF0, 0x18));
     current.Movie = (string.IsNullOrEmpty(movie) || movie == "None") ? "" : movie;
     var talkEvent = vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.TalkEventSubsystem + 0x58, 0x30, 0x38, 0x10, 0x18));
-    current.TalkEvent = (string.IsNullOrEmpty(talkEvent) || talkEvent == "None") ? "" : talkEvent;
     // sequence offsets only exist on CPP_TalkEventSequence; other talk events (e.g. tutorials) read garbage FNames
     var talkSequence = "";
     if (talkEvent == "CPP_TalkEventSequence")
@@ -161,16 +156,6 @@ update
     if (old.Money - current.Money == 100) vars.innFade = true;
     else if (vars.innFade && current.ScreenFade < old.ScreenFade) vars.innFade = false;
 
-    // Log state changes
-    if (old.Task != current.Task) vars.Uhara.Log("[FFRS] Task: " + old.Task + " -> " + current.Task);
-    if (old.Movie != current.Movie) vars.Uhara.Log("[FFRS] Movie: " + old.Movie + " -> " + current.Movie);
-    if (old.TalkEvent != current.TalkEvent) vars.Uhara.Log("[FFRS] TalkEvent: " + old.TalkEvent + " -> " + current.TalkEvent);
-    if (old.TalkEventSequence != current.TalkEventSequence) vars.Uhara.Log("[FFRS] TalkEventSequence: " + old.TalkEventSequence + " -> " + current.TalkEventSequence);
-    if (old.DuringBattle != current.DuringBattle) vars.Uhara.Log("[FFRS] DuringBattle: " + old.DuringBattle + " -> " + current.DuringBattle);
-    if (old.BtlUnitCount != current.BtlUnitCount) vars.Uhara.Log("[FFRS] BtlUnitCount: " + old.BtlUnitCount + " -> " + current.BtlUnitCount);
-    // if (old.ScreenFade != current.ScreenFade) vars.Uhara.Log("[FFRS] ScreenFade: " + old.ScreenFade + " -> " + current.ScreenFade);
-    if (old.Money != current.Money) vars.Uhara.Log("[FFRS] Money: " + old.Money + " -> " + current.Money);
-
     // ---- Encounter state ----
     if (old.World != current.World || (!old.DuringBattle && current.DuringBattle))
     {
@@ -178,20 +163,12 @@ update
         vars.victoryConfirmed = false;
         vars.finalBossZeroHp = false;
         vars.finalBossFlash = false;
-        vars.lastRoster = "";
     }
 
     if (current.DuringBattle)
     {
-        if (current.Task == "CPP_BtlTaskWin")
-        {
-            if (!vars.victoryConfirmed) vars.Uhara.Log("[FFRS] Battle win task seen");
-            vars.victoryConfirmed = true;
-        }
-        else if (current.Task == "CPP_BtlTaskLose")
-        {
-            vars.victoryConfirmed = false;
-        }
+        if (current.Task == "CPP_BtlTaskWin") vars.victoryConfirmed = true;
+        else if (current.Task == "CPP_BtlTaskLose") vars.victoryConfirmed = false;
 
         // Enemy roster: relation 2 only
         int unitCount = current.BtlUnitCount;
@@ -199,17 +176,11 @@ update
         {
             string matchedKey = "";
             bool finalBossZeroHp = false;
-            string roster = "";
-            int enemyIndex = 0;
             for (int i = 0; i < unitCount; i++)
             {
                 IntPtr unitParam = vars.Resolver.Read<IntPtr>(current.BtlManager + 0x48, 0x28, i * 8, 0x838); // UCPP_BtlUnitParameter* for this unit
                 if (vars.Resolver.Read<byte>(unitParam + 0x3D8) != 2) continue; // EeRelation: 1 Friendlies, 2 Enemies
                 int unitId = vars.Resolver.Read<int>(unitParam + 0xD0); // FUNIT_PARAMETER.ID - used as the settings/split key
-                int hp = vars.Resolver.Read<int>(unitParam + 0x434); // current/display HP (updates on hit); final boss flash only counts at 0
-                if (enemyIndex > 0) roster += "\n";
-                roster += "[" + enemyIndex + "] id=" + unitId + " hp=" + hp;
-                enemyIndex++;
 
                 string splitKey = unitId.ToString(); // settings keys are unit IDs so matching is language-independent
                 if (unitId == 424) splitKey = "CDPhase1"; // custom split keys instead of raw unit IDs
@@ -220,13 +191,9 @@ update
                 {
                     matchedKey = splitKey;
                 }
-                if (splitKey == "SolFinalBoss" && hp <= 0 && (vars.encounterKey == "SolFinalBoss" || matchedKey == "SolFinalBoss")) finalBossZeroHp = true;
-            }
-
-            if (roster != vars.lastRoster)
-            {
-                vars.lastRoster = roster;
-                if (roster != "") vars.Uhara.Log("[FFRS] Units:\n" + roster);
+                if (splitKey == "SolFinalBoss" && (vars.encounterKey == "SolFinalBoss" || matchedKey == "SolFinalBoss") &&
+                    vars.Resolver.Read<int>(unitParam + 0x434) <= 0)
+                    finalBossZeroHp = true;
             }
 
             if (matchedKey != "")
@@ -235,24 +202,17 @@ update
                 vars.victoryConfirmed = false;
                 vars.finalBossZeroHp = false;
                 vars.finalBossFlash = false;
-                vars.Uhara.Log("[FFRS] Encounter armed: " + matchedKey);
             }
 
-            if (finalBossZeroHp)
-            {
-                if (!vars.finalBossZeroHp) vars.Uhara.Log("[FFRS] Sol final boss HP depleted");
-                vars.finalBossZeroHp = true;
-            }
+            if (finalBossZeroHp) vars.finalBossZeroHp = true;
 
             if (vars.encounterKey == "SolFinalBoss" && vars.finalBossZeroHp && vars.Resolver.CheckFlag("SolFinalBossFlash")) vars.finalBossFlash = true;
         }
     }
     else if (old.DuringBattle)
     {
-        vars.lastRoster = "";
         if (vars.encounterKey == "" || !vars.victoryConfirmed)
         {
-            if (vars.encounterKey != "") vars.Uhara.Log("[FFRS] Encounter ended without victory: " + vars.encounterKey);
             vars.encounterKey = "";
             vars.victoryConfirmed = false;
             vars.finalBossZeroHp = false;
@@ -266,7 +226,6 @@ split
     if (old.World == "Com_00Com_46_PL" && current.World == "Event_00Eve_87_PL" &&
         settings["IronGiant"] && !vars.CompletedSplits.Contains("IronGiant"))
     {
-        vars.Uhara.Log("[FFRS] Iron Giant map transition split");
         vars.CompletedSplits.Add("IronGiant");
         return true;
     }
@@ -274,7 +233,6 @@ split
     if (old.Movie != null && old.Movie != current.Movie && current.Movie == "MV_C06_626_01" &&
         settings["Lasswell"] && !vars.CompletedSplits.Contains("Lasswell"))
     {
-        vars.Uhara.Log("[FFRS] Lasswell movie split");
         vars.CompletedSplits.Add("Lasswell");
         return true;
     }
@@ -287,7 +245,6 @@ split
         else if (current.TalkEventSequence == "SEQ_C08_819_01") sequenceKey = "CDPhase2";
         if (sequenceKey != "" && settings[sequenceKey] && !vars.CompletedSplits.Contains(sequenceKey))
         {
-            vars.Uhara.Log("[FFRS] Chaotic Darkness sequence split: " + sequenceKey);
             vars.CompletedSplits.Add(sequenceKey);
             return true;
         }
@@ -301,7 +258,6 @@ split
         vars.finalBossFlash = false;
         if (settings["SolFinalBoss"] && !vars.CompletedSplits.Contains("SolFinalBoss"))
         {
-            vars.Uhara.Log("[FFRS] Sol final boss death flash split");
             vars.CompletedSplits.Add("SolFinalBoss");
             return true;
         }
@@ -317,7 +273,6 @@ split
         vars.finalBossFlash = false;
         if (settings[key] && !vars.CompletedSplits.Contains(key))
         {
-            vars.Uhara.Log("[FFRS] Encounter victory: " + key);
             vars.CompletedSplits.Add(key);
             return true;
         }
