@@ -9,6 +9,8 @@
                 <Setting Id="451" Label="Siren" State="true" />
                 <Setting Id="440" Label="Liquid Thunder" State="true" />
                 <Setting Id="447" Label="Mom Bomb" State="true" />
+                <Setting Id="91" Label="Epimetheus" State="true" />
+                <Setting Id="407" Label="Adrastea" State="true" />
                 <Setting Id="409" Label="Aether 1" State="true" />
                 <Setting Id="2013" Label="Wave Lopros" State="true" />
                 <Setting Id="2012" Label="Water Dragon" State="true" />
@@ -31,6 +33,7 @@
                 <Setting Id="420" Label="Gelidus" State="true" />
                 <Setting Id="2063" Label="Aether 2" State="true" />
                 <Setting Id="2064" Label="Ignis 2" State="true" />
+                <Setting Id="2065" Label="Alluvion 2" State="true" />
                 <Setting Id="2066" Label="Tellus 2" State="true" />
                 <Setting Id="2067" Label="Umbra" State="true" />
                 <Setting Id="422" Label="Behemoth" State="true" />
