@@ -57,10 +57,9 @@ startup
 		{"SaveLoadSpending", 9}, {"PhotoModeSpending", 10}, {"RichTutorialSpending", 11}, {"SubGame1ElapsedTime", 12}
 	};
 	vars.bitCheck = new Func<byte, int, bool>((byte val, int b) => (val & (1 << b)) != 0);
+	vars.PauseMenuSeen = false;
 
 	vars.CompletedSplits = new HashSet<string>();
-	vars.CounterObjectives = new HashSet<string> { "Ob_303_010_010_010", "Ob_305_020_040" };
-	vars.ObjCounters = new Dictionary<string, int>();
 
 	vars.ReadyToLoadEvents = new HashSet<int> { 
 		111301, 111500, 111900, 112800, 112900, 311610, 312700, 321950, 322900, 331900,
@@ -78,6 +77,9 @@ startup
 init
 {
 	var pv = modules.First().FileVersionInfo.ProductVersion;
+	var nullIndex = pv.IndexOf('\0');
+	if (nullIndex >= 0) pv = pv.Substring(0, nullIndex);
+	
 	print("Game version: " + pv);
 
 	switch (pv)
@@ -97,8 +99,11 @@ init
 		case "1.3.1.0":
 			version = "1.3.1.0";
 			break;
+		case "1.3.2.0":
+			version = "1.3.2.0";
+			break;
 		default:
-			version = "1.3.1.0";
+			version = "1.3.2.0";
 			MessageBox.Show(
 				"This game version (" + pv + ") is not currently recognized by the autosplitter.\n\n" +
 				"The script will try to use a fallback profile, but it may not work correctly.\n\n" +
@@ -121,6 +126,11 @@ init
 	else if (version == "1.3.0.0" || version == "1.3.1.0")
 	{
 		MainGameFlowManager = vars.Uhara.ScanRel(3, "48 8b 15 ?? ?? ?? ?? 48 85 d2 0f 84 ?? ?? ?? ?? 80 7a ?? ?? 0f 84");
+		SceneTransitionManager = vars.Uhara.ScanRel(3, "48 8b 05 ?? ?? ?? ?? 48 85 c0 0f 84 ?? ?? ?? ?? 48 89 d6 48 8b 7a");
+	}
+	else if (version == "1.3.2.0")
+	{
+		MainGameFlowManager = vars.Uhara.ScanRel(3, "48 8b 05 ?? ?? ?? ?? 48 85 c0 74 ?? 80 78 ?? ?? 0f 84 ?? ?? ?? ?? 4d 85 f6");
 		SceneTransitionManager = vars.Uhara.ScanRel(3, "48 8b 05 ?? ?? ?? ?? 48 85 c0 0f 84 ?? ?? ?? ?? 48 89 d6 48 8b 7a");
 	}
 	else
@@ -180,19 +190,18 @@ init
 		vars.Resolver.Watch<IntPtr>("ItemPickedupIDSet", ItemManager, 0x58, 0x18);
 		vars.Resolver.Watch<int>("ItemPickedupIDSetSize", ItemManager, 0x58, 0x3C);
 	}
-	if (version == "1.3.0.0")
-	{
-		vars.Resolver.Watch<int>("CurrentSituationType", GuiManager, 0x440);
-		vars.Resolver.Watch<IntPtr>("ItemPickedupIDSet", ItemManager, 0x58, 0x18);
-		vars.Resolver.Watch<int>("ItemPickedupIDSetSize", ItemManager, 0x58, 0x3C);
-	} 
 	if (version == "1.3.0.0" || version == "1.3.1.0")
 	{
 		vars.Resolver.Watch<int>("CurrentSituationType", GuiManager, 0x440);
 		vars.Resolver.Watch<IntPtr>("ItemPickedupIDSet", ItemManager, 0x58, 0x18);
 		vars.Resolver.Watch<int>("ItemPickedupIDSetSize", ItemManager, 0x58, 0x3C);
 	}
-	
+	if (version == "1.3.2.0")
+	{
+		vars.Resolver.Watch<int>("CurrentSituationType", GuiManager, 0x444);
+		vars.Resolver.Watch<IntPtr>("ItemPickedupIDSet", ItemManager, 0x58, 0x18);
+		vars.Resolver.Watch<int>("ItemPickedupIDSetSize", ItemManager, 0x58, 0x3C);
+	}
 
 	current.View = "";
 	current.PauseType = 0;
@@ -206,7 +215,6 @@ init
 	current.ObjectiveGUIID = "";
 	current.ObjectiveGUICleared = false;
 	current.ObjectiveGUICount = 0;
-	current.LeonInvPanelSize = 0;
 	current.AtticChunk = false;
 	current.Commander = false;
 	current.GiantSpider = false;
@@ -225,7 +233,7 @@ init
 	#region Text Component
 		vars.SetTextIfEnabled = (Action<string, string, object>)((settingId, label, value) =>
 		{
-			if (settings[settingId]) vars.SetText(label, value);
+			if (settings.ContainsKey(settingId) && settings[settingId]) vars.SetText(label, value);
 			else vars.RemoveText(label);
 		});
 	#endregion
@@ -235,7 +243,7 @@ start
 {
 	if (current.View == "MainGame")
 	{
-		if (settings["NoIntro"]) return current.StageName == "st30_003" && old.PlayerModeFade == 2 && current.PlayerModeFade == 3;
+		if (settings.ContainsKey("NoIntro") && settings["NoIntro"]) return current.StageName == "st30_003" && old.PlayerModeFade == 2 && current.PlayerModeFade == 3;
 		else return current.Chapter == "Chap1_00" && old.PauseType == 0 && current.PauseType == 8;
 	}
 }
@@ -248,7 +256,6 @@ onStart
 	vars.RCCBattery = 0;
 	vars.Chap1_01Count = 0;
 	vars.Chap4_40Count = 0;
-	current.LeonInvPanelSize = 0;
 	current.AtticChunk = false;
 	current.Commander = false;
 	current.GiantSpider = false;
@@ -285,7 +292,7 @@ update
 				current.ObjectiveGUICleared = vars.Resolver.Read<bool>(objectiveGUIControllerUnit + 0x20, 0x98, 0x28);
 				current.ObjectiveGUICount = vars.Resolver.Read<int>(objectiveGUIControllerUnit + 0x20, 0x98, 0x1C);
 			}
-			else if (version == "1.2.0.0" || version == "1.3.0.0" || version == "1.3.1.0")
+			else if (version == "1.2.0.0" || version == "1.3.0.0" || version == "1.3.1.0" || version == "1.3.2.0")
 			{
 				current.ObjectiveGUIID = vars.Resolver.ReadString(objectiveGUIControllerUnit + 0x20, 0xA0, 0x10, 0x10, 0x14);
 				current.ObjectiveGUICleared = vars.Resolver.Read<bool>(objectiveGUIControllerUnit + 0x20, 0xA0, 0x28);
@@ -428,6 +435,12 @@ update
 	}
 
 	if (old.GameSceneName != current.GameSceneName) vars.Uhara.Log("Game Scene Name: " + current.GameSceneName);
+
+	vars.PauseMenuSeen = vars.PauseMenuSeen || current.PauseMenu;
+	if (!vars.bitCheck(current.PauseType, 1))
+	{
+		vars.PauseMenuSeen = false;
+	}
 }
 
 split
@@ -516,21 +529,21 @@ split
 	}
 
 	// Victor First Phase
-	if (settings["GoodEndingPhase1"] && settings.ContainsKey("GoodEndingPhase1") && current.EventName == 530600 && !vars.CompletedSplits.Contains("GoodEndingPhase1"))
+	if (settings.ContainsKey("GoodEndingPhase1") && settings["GoodEndingPhase1"] && current.EventName == 530600 && !vars.CompletedSplits.Contains("GoodEndingPhase1"))
 	{
 		vars.CompletedSplits.Add("GoodEndingPhase1");
 		return true;
 	}
 
 	// Victor Second Phase
-	if (settings["GoodEndingPhase2"] && settings.ContainsKey("GoodEndingPhase2") && current.EventName == 530800 && !vars.CompletedSplits.Contains("GoodEndingPhase2"))
+	if (settings.ContainsKey("GoodEndingPhase2") && settings["GoodEndingPhase2"] && current.EventName == 530800 && !vars.CompletedSplits.Contains("GoodEndingPhase2"))
 	{
 		vars.CompletedSplits.Add("GoodEndingPhase2");
 		return true;
 	}
 
 	// Detonator Pickup 2 (2 choices)
-	if (settings["DetonatorItem2"] && settings.ContainsKey("DetonatorItem2") && 
+	if (settings.ContainsKey("DetonatorItem2") && settings["DetonatorItem2"] &&
 		(current.ItemPickup == "it60_00_115" || current.ItemPickup == "it60_00_118") && !vars.CompletedSplits.Contains("DetonatorItem2"))
 	{
 		vars.CompletedSplits.Add("DetonatorItem2");
@@ -593,20 +606,21 @@ split
 		)
 		&& !vars.CompletedSplits.Contains(current.ObjectiveGUIID)) 
 	{
-		if (current.ObjectiveGUICleared && settings[current.ObjectiveGUIID + "_Cleared"] && settings.ContainsKey(current.ObjectiveGUIID + "_Cleared") &&
+		if (current.ObjectiveGUICleared && settings.ContainsKey(current.ObjectiveGUIID + "_Cleared") && settings[current.ObjectiveGUIID + "_Cleared"] &&
 			!vars.CompletedSplits.Contains(current.ObjectiveGUIID + "_Cleared")) 
 		{
 			vars.CompletedSplits.Add(current.ObjectiveGUIID + "_Cleared");
 			return true;
 		}
-		if (current.ObjectiveGUICount > 0 && settings[current.ObjectiveGUIID + "_C" + current.ObjectiveGUICount] &&
+		if (current.ObjectiveGUICount > 0 &&
 			settings.ContainsKey(current.ObjectiveGUIID + "_C" + current.ObjectiveGUICount) &&
+			settings[current.ObjectiveGUIID + "_C" + current.ObjectiveGUICount] &&
 			!vars.CompletedSplits.Contains(current.ObjectiveGUIID + "_C" + current.ObjectiveGUICount))
 		{
 			vars.CompletedSplits.Add(current.ObjectiveGUIID + "_C" + current.ObjectiveGUICount);
 			return true;
 		}
-		if (current.ObjectiveGUICount == 0 && settings[current.ObjectiveGUIID] && settings.ContainsKey(current.ObjectiveGUIID) &&
+		if (current.ObjectiveGUICount == 0 && settings.ContainsKey(current.ObjectiveGUIID) && settings[current.ObjectiveGUIID] &&
 			!vars.CompletedSplits.Contains(current.ObjectiveGUIID))
 		{
 			vars.CompletedSplits.Add(current.ObjectiveGUIID);
@@ -623,25 +637,37 @@ isLoading
 			vars.bitCheck(current.GameClockTimerBit, vars.timers["MovieSpending"]) ||
 			current.EventFade == 2 || current.PlayerModeFade == 2 || current.GameStateFade == 2 ||
 			current.InteractLimitType == 32 && 
-			(current.StageName == "st40_122" && Math.Abs(current.CharacterPositionY - (-3.25f)) <= 0.1 && Math.Abs(current.CharacterPositionZ - (-386f)) <= 6) ||
-            (current.StageName == "st40_202" && Math.Abs(current.CharacterPositionY - (-11.25f)) <= 0.05 && Math.Abs(current.CharacterPositionZ - (-345f)) <= 4) ||
-			current.PauseMenu || current.View == "AppBoot" || current.View == "AppTitle" || current.View == "AppBenchmark" ||
+			((current.StageName == "st40_122" && Math.Abs(current.CharacterPositionY - (-3.25f)) <= 0.1 && Math.Abs(current.CharacterPositionZ - (-386f)) <= 6) ||
+            (current.StageName == "st40_202" && Math.Abs(current.CharacterPositionY - (-11.25f)) <= 0.05 && Math.Abs(current.CharacterPositionZ - (-345f)) <= 4)) ||
+			current.PauseMenu || (vars.PauseMenuSeen && vars.bitCheck(current.PauseType, 1)) ||
+			current.View == "AppBoot" || current.View == "AppTitle" || current.View == "AppBenchmark" ||
 			current.GameLoading || vars.Loading || vars.Permaload;
 }
 
 reset
 {
-	return settings["AutoReset"] && settings.ContainsKey("AutoReset") && old.View == "MainGame" && current.View == "AppTitle";
+	if (settings.ContainsKey("AutoReset") && settings["AutoReset"] && old.View == "MainGame" && current.View == "AppTitle") return true;
+
+	return settings.ContainsKey("NoIntro") && settings["NoIntro"] && current.GameLoading &&
+		current.StageName == "st30_003" && old.StageName != "st30_003";
 }
 
 onReset
 {
 	vars.Loading = false;
 	vars.Permaload = false;
+	vars.PauseMenuSeen = false;
 	vars.RCCBattery = 0;
 	vars.Chap1_01Count = 0;
 	vars.Chap4_40Count = 0;
 	vars.CompletedSplits.Clear();
+	current.AtticChunk = false;
+	current.Commander = false;
+	current.GiantSpider = false;
+	current.Tyrant = false;
+	current.B700IsEnd = false;
+	current.C510IsEnd = false;
+	current.BatteryPickup = "";
 }
 
 exit
