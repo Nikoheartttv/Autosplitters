@@ -28,6 +28,7 @@
                 <Setting Id="448" Label="ArchaeoAvis" State="true" />
                 <Setting Id="446" Label="Dad bomb" State="true" />
                 <Setting Id="250" Label="Yakhanati" State="true" />
+                <Setting Id="2058" Label="Arch Gargoyle" State="true" />
                 <Setting Id="443" Label="Dragon" State="true" />
                 <Setting Id="Lasswell" Label="Lasswell" State="true" />
                 <Setting Id="420" Label="Gelidus" State="true" />
