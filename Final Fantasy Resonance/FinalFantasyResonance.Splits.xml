@@ -20,7 +20,10 @@
                 <Setting Id="426" Label="Emperor of Zoldaad" State="true" />
                 <Setting Id="415" Label="Lazarov" State="true" />
                 <Setting Id="305" Label="Slagworm" State="true" />
+                <Setting Id="2041" Label="Iron Giant" State="true" />
+                <Setting Id="439" Label="Liquid Flame" State="true" />
                 <Setting Id="428" Label="Byblos" State="true" />
+                <Setting Id="2061" Label="Marlboro" State="true" />
                 <Setting Id="416" Label="Dark Fina" State="true" />
                 <Setting Id="421" Label="Tellus 1" State="true" />
                 <Setting Id="417" Label="Lux" State="true" />
@@ -37,6 +40,7 @@
                 <Setting Id="2065" Label="Alluvion 2" State="true" />
                 <Setting Id="2066" Label="Tellus 2" State="true" />
                 <Setting Id="2067" Label="Umbra" State="true" />
+                <Setting Id="161" Label="Dante" State="true" />
                 <Setting Id="422" Label="Behemoth" State="true" />
                 <Setting Id="423" Label="Sol" State="true" />
                 <Setting Id="CDPhase1" Label="Chaotic Darkness - Phase 1" State="true" />
