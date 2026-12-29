@@ -9,6 +9,13 @@ startup
     Assembly.Load(File.ReadAllBytes("Components/uhara10")).CreateInstance("Main");
     vars.Uhara.AlertLoadless();
     vars.Uhara.Settings.CreateFromXml("Components/FinalFantasyResonance.Splits.xml");
+    vars.TalkSequenceMappings = new Dictionary<string, string>
+    {
+        // if this gets too big in the future store it in an external file, a .csv or similar?
+        { "SEQ_Ev_C08_817_01", "CDPhase1" },
+        { "SEQ_C08_819_01", "CDPhase2" },
+        { "SEQ_C01_025_01", "Goblins" }
+    };
     vars.CompletedSplits = new HashSet<string>();
     vars.encounterKey = "";
     vars.victoryConfirmed = false;
@@ -279,15 +286,19 @@ split
         return true;
     }
 
-    // TalkEventSequence is unique to each phase; old is null on the first tick so a script reload mid-sequence cannot false split
-    if (old.TalkEventSequence != null && old.TalkEventSequence != current.TalkEventSequence)
+    // TalkEventSequence is unique; We can track a lot of things with this: unique encounters, item pickups, quest completion etc. etc. 
+    // old is null on the first tick, so a script reload mid-sequence cannot false split.
+    if (old.TalkEventSequence != null &&
+        current.TalkEventSequence != null &&
+        old.TalkEventSequence != current.TalkEventSequence)
     {
-        string sequenceKey = "";
-        if (current.TalkEventSequence == "SEQ_Ev_C08_817_01") sequenceKey = "CDPhase1";
-        else if (current.TalkEventSequence == "SEQ_C08_819_01") sequenceKey = "CDPhase2";
-        if (sequenceKey != "" && settings[sequenceKey] && !vars.CompletedSplits.Contains(sequenceKey))
+        string sequenceKey;
+    
+        if (vars.TalkSequenceMappings.TryGetValue(current.TalkEventSequence, out sequenceKey) &&
+            settings[sequenceKey] &&
+            !vars.CompletedSplits.Contains(sequenceKey))
         {
-            vars.Uhara.Log("[FFRS] Chaotic Darkness sequence split: " + sequenceKey);
+            vars.Uhara.Log("[FFRS] TalkEvent sequence split: " + sequenceKey);
             vars.CompletedSplits.Add(sequenceKey);
             return true;
         }

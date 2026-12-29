@@ -4,6 +4,7 @@
             <Setting Id="MainStoryBosses" Label="Main Story Bosses" State="true">
                 <Setting Id="IronGiant" Label="Iron Giant (Tutorial Boss)" State="true" />
                 <Setting Id="401" Label="Belmodar" State="true" />
+                <Setting Id="Goblins" Label="Goblins" State="true" />
                 <Setting Id="159" Label="Hell's Rider" State="true" />
                 <Setting Id="2004" Label="The Hunger" State="true" />
                 <Setting Id="451" Label="Siren" State="true" />
