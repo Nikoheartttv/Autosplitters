@@ -90,6 +90,8 @@ init
     current.MovieSubsystem = IntPtr.Zero;
     current.TalkEventSubsystem = IntPtr.Zero;
     current.TaskManager = IntPtr.Zero;
+    current.GameWidgetManager = IntPtr.Zero;
+    current.NewGameConfirmed = false;
     current.FadeManager = IntPtr.Zero;
     current.ScreenFade = 0f;
     current.SaveDataManager = IntPtr.Zero;
@@ -112,7 +114,16 @@ onStart
 
 start
 {
-    return old.World == "MUCHA_Title" && current.World == "Com_00Com_45_PL";
+    // Start on the first input on Yes in the New Game confirmation dialog (index 0 = Yes)
+    // (DialogTag UI.Dialog.Box.Title.Difficulty, ChoiceTag UI.Dialog.Choice.YesNo).
+    if (!old.NewGameConfirmed && current.NewGameConfirmed)
+    {
+        vars.Uhara.Log("[FFRS] New game confirmed: Yes");
+        return true;
+    }
+    return false;
+    // Old world-transition start, kept for reference:
+    // return old.World == "MUCHA_Title" && current.World == "Com_00Com_45_PL";
 }
 
 update
@@ -135,6 +146,7 @@ update
         current.MovieSubsystem = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_MovieSubsystem");
         current.TalkEventSubsystem = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_TalkEventSubsystem");
         current.TaskManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_TaskManager");
+        current.GameWidgetManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_GameWidgetManagerSubsystem");
         current.FadeManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_FadeManager");
         current.SaveDataManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_MuchaSaveDataManager");
     }
@@ -151,6 +163,15 @@ update
     if (talkEvent == "CPP_TalkEventSequence")
         talkSequence = vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.TalkEventSubsystem + 0x58, 0x30, 0x38, 0x2E0, 0x2F0, 0x18));
     current.TalkEventSequence = (string.IsNullOrEmpty(talkSequence) || talkSequence == "None") ? "" : talkSequence;
+
+    // New Game confirmation dialog: GameWidgetManager+0x98 -> DialogManager
+    // DialogDelData (+0x28): DialogTag FName (+0x0), ChoiceTag FName (+0x8),
+    // IsDecidedItem bool (+0x10), DecidedItemIndex int (+0x14)
+    // True while the dialog's Yes (index 0) is selected; start takes the false -> true edge.
+    current.NewGameConfirmed =
+        vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.GameWidgetManager + 0x98, 0x28)) == "UI.Dialog.Box.Title.Difficulty" &&
+        vars.Resolver.Read<bool>(current.GameWidgetManager + 0x98, 0x38) &&
+        vars.Resolver.Read<int>(current.GameWidgetManager + 0x98, 0x3C) == 0;
 
     // Battle UI state
     current.DuringBattle = vars.Resolver.Read<bool>(current.UIBattleSubsystem + 0x80); // bDuringBattle
@@ -173,6 +194,7 @@ update
     if (old.Movie != current.Movie) vars.Uhara.Log("[FFRS] Movie: " + old.Movie + " -> " + current.Movie);
     if (old.TalkEvent != current.TalkEvent) vars.Uhara.Log("[FFRS] TalkEvent: " + old.TalkEvent + " -> " + current.TalkEvent);
     if (old.TalkEventSequence != current.TalkEventSequence) vars.Uhara.Log("[FFRS] TalkEventSequence: " + old.TalkEventSequence + " -> " + current.TalkEventSequence);
+    if (old.NewGameConfirmed != current.NewGameConfirmed) vars.Uhara.Log("[FFRS] NewGameConfirmed: " + old.NewGameConfirmed + " -> " + current.NewGameConfirmed);
     if (old.DuringBattle != current.DuringBattle) vars.Uhara.Log("[FFRS] DuringBattle: " + old.DuringBattle + " -> " + current.DuringBattle);
     if (old.BtlUnitCount != current.BtlUnitCount) vars.Uhara.Log("[FFRS] BtlUnitCount: " + old.BtlUnitCount + " -> " + current.BtlUnitCount);
     // if (old.ScreenFade != current.ScreenFade) vars.Uhara.Log("[FFRS] ScreenFade: " + old.ScreenFade + " -> " + current.ScreenFade);
@@ -338,14 +360,4 @@ split
 isLoading
 {
     return current.ScreenFade >= 0.999f && !vars.innFade;
-}
-
-exit
-{
-    timer.IsGameTimePaused = true;
-}
-
-shutdown
-{
-    timer.IsGameTimePaused = true;
 }
