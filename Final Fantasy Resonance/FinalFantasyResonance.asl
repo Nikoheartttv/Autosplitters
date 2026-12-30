@@ -15,7 +15,6 @@ startup
 	vars.finalBossZeroHp = false;
 	vars.finalBossFlash = false;
 	vars.innFade = false;
-	vars.crashPause = false;
 
 	vars.TalkSequenceMappings = new Dictionary<string, string>
 	{
@@ -87,10 +86,10 @@ init
 	current.MovieSubsystem = IntPtr.Zero;
 	current.TalkEventSubsystem = IntPtr.Zero;
 	current.TaskManager = IntPtr.Zero;
+	current.GameWidgetManager = IntPtr.Zero;
+	current.NewGameConfirmed = false;
 	current.FadeManager = IntPtr.Zero;
 	current.ScreenFade = 0f;
-	current.SaveDataManager = IntPtr.Zero;
-	current.Money = 0;
 	current.DuringBattle = false;
 	current.BtlUnitCount = 0;
 }
@@ -108,7 +107,9 @@ onStart
 
 start
 {
-	return old.World == "MUCHA_Title" && current.World == "Com_00Com_45_PL";
+	// Start on the first input on Yes in the New Game confirmation dialog (index 0 = Yes)
+	return !old.NewGameConfirmed && current.NewGameConfirmed;
+	// Old world-transition start: return old.World == "MUCHA_Title" && current.World == "Com_00Com_45_PL";
 }
 
 update
@@ -131,8 +132,8 @@ update
 		current.MovieSubsystem = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_MovieSubsystem");
 		current.TalkEventSubsystem = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_TalkEventSubsystem");
 		current.TaskManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_TaskManager");
+		current.GameWidgetManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_GameWidgetManagerSubsystem");
 		current.FadeManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_FadeManager");
-		current.SaveDataManager = vars.FindGameInstanceSubsystem(current.GIPtr, "CPP_MuchaSaveDataManager");
 	}
 
 	// Read task, movie and talk event sequence
@@ -147,6 +148,14 @@ update
 		talkSequence = vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.TalkEventSubsystem + 0x58, 0x30, 0x38, 0x2E0, 0x2F0, 0x18));
 	current.TalkEventSequence = (string.IsNullOrEmpty(talkSequence) || talkSequence == "None") ? "" : talkSequence;
 
+	// New Game confirmation dialog: GameWidgetManager+0x98 -> DialogManager
+	// DialogDelData (+0x28): DialogTag FName (+0x0), IsDecidedItem bool (+0x10), DecidedItemIndex int (+0x14)
+	// True while the dialog's Yes (index 0) is selected; start takes the false -> true edge.
+	current.NewGameConfirmed =
+		vars.Utils.FNameToString(vars.Resolver.Read<uint>(current.GameWidgetManager + 0x98, 0x28)) == "UI.Dialog.Box.Title.Difficulty" &&
+		vars.Resolver.Read<bool>(current.GameWidgetManager + 0x98, 0x38) &&
+		vars.Resolver.Read<int>(current.GameWidgetManager + 0x98, 0x3C) == 0;
+
 	// Battle UI state
 	current.DuringBattle = vars.Resolver.Read<bool>(current.UIBattleSubsystem + 0x80); // bDuringBattle
 
@@ -156,19 +165,10 @@ update
 	// Screen fade from CPP_FadeManager -> m_FadeScreens[0] (1 = fully black, 0 = faded in)
 	current.ScreenFade = vars.Resolver.Read<float>(current.FadeManager + 0x30, 0x0, 0xC8);
 
-	// Money from CPP_MuchaSaveDataManager+0x60 (m_pGameSaveData) -> +0x28 (FSaveData_Player.currentMoney)
-	current.Money = vars.Resolver.Read<int>(current.SaveDataManager + 0x60, 0x28);
-
-	// Inn rest fades to black but is not a load; spending 100 marks the fade, clearing once it starts fading back in
-	if (old.Money - current.Money == 100) vars.innFade = true;
+	// Inn rest fades to black but is not a load; detect the transition into SEQ_Inn_Accept, clearing once it starts fading back in
+	if (old.TalkEventSequence != null && old.TalkEventSequence != "SEQ_Inn_Accept" &&
+		current.TalkEventSequence == "SEQ_Inn_Accept") vars.innFade = true;
 	else if (vars.innFade && current.ScreenFade < old.ScreenFade) vars.innFade = false;
-
-	// If the game crashes, upon reloading the game and after loading back into gameplay, the world will change from MUCHA_Title to a non-MUCHA world
-	// This will return the game timer to active when back in the game
-	if (vars.crashPause && old.World.StartsWith("MUCHA_") && current.World != "" && !current.World.StartsWith("MUCHA_"))
-	{
-		vars.crashPause = false;
-	}
 
 	// ---- Encounter state ----
 	if (old.World != current.World || (!old.DuringBattle && current.DuringBattle))
@@ -295,18 +295,6 @@ split
 
 isLoading
 {
-	if (vars.crashPause) return true;
 	return current.ScreenFade >= 0.999f && !vars.innFade;
 }
 
-exit
-{
-	timer.IsGameTimePaused = true;
-	vars.crashPause = true;
-}
-
-shutdown
-{
-	timer.IsGameTimePaused = true;
-	vars.crashPause = true;
-}
