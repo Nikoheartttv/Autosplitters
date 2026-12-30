@@ -185,8 +185,9 @@ update
     // Money from CPP_MuchaSaveDataManager+0x60 (m_pGameSaveData) -> +0x28 (FSaveData_Player.currentMoney)
     current.Money = vars.Resolver.Read<int>(current.SaveDataManager + 0x60, 0x28);
 
-    // Inn rest fades to black but is not a load; spending 100 marks the fade, clearing once it starts fading back in
-    if (old.Money - current.Money == 100) vars.innFade = true;
+    // Inn rest fades to black but is not a load; detect the transition into SEQ_Inn_Accept, clearing once it starts fading back in
+	if (old.TalkEventSequence != null && old.TalkEventSequence != "SEQ_Inn_Accept" &&
+    current.TalkEventSequence == "SEQ_Inn_Accept") vars.innFade = true;
     else if (vars.innFade && current.ScreenFade < old.ScreenFade) vars.innFade = false;
 
     // Log state changes
